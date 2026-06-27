@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — YTScheduler{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">Overview of your YouTube upload queue</p>
+  </div>
+  <a href="{% url 'video_upload' %}" class="btn btn-primary">
+    <span>↑</span> New Upload
+  </a>
+</div>
+
+<!-- Stats Row -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-value">{{ stats.channels }}</div>
+    <div class="stat-label">Connected Channels</div>
+  </div>
+  <div class="stat-card stat-card--blue">
+    <div class="stat-value">{{ stats.total }}</div>
+    <div class="stat-label">Total Videos</div>
+  </div>
+  <div class="stat-card stat-card--yellow">
+    <div class="stat-value">{{ stats.scheduled }}</div>
+    <div class="stat-label">Scheduled</div>
+  </div>
+  <div class="stat-card stat-card--red">
+    <div class="stat-value">{{ stats.failed }}</div>
+    <div class="stat-label">Failed</div>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Videos Table -->
+  <div class="card card--wide">
+    <div class="card-header">
+      <h2 class="card-title">Recent Videos</h2>
+      <a href="{% url 'video_upload' %}" class="btn btn-sm btn-outline">Upload New</a>
+    </div>
+    {% if videos %}
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Channel</th>
+            <th>Status</th>
+            <th>Scheduled For</th>
+            <th>Uploaded</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for video in videos %}
+          <tr>
+            <td>
+              <div class="video-title-cell">
+                <strong>{{ video.title|truncatechars:50 }}</strong>
+                {% if video.youtube_url %}
+                <a href="{{ video.youtube_url }}" target="_blank" class="yt-link">↗ YouTube</a>
+                {% endif %}
+              </div>
+            </td>
+            <td>
+              <div class="channel-cell">
+                {% if video.channel.thumbnail_url %}
+                <img src="{{ video.channel.thumbnail_url }}" class="channel-avatar" alt="">
+                {% endif %}
+                <span>{{ video.channel.title|truncatechars:25 }}</span>
+              </div>
+            </td>
+            <td><span class="badge {{ video.status_badge_class }}">{{ video.get_status_display }}</span></td>
+            <td>
+              {% if video.scheduled_publish_at %}
+              <span class="schedule-time">{{ video.scheduled_publish_at|date:"M d, Y" }}<br><small>{{ video.scheduled_publish_at|date:"H:i" }} UTC</small></span>
+              {% else %}
+              <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td><span class="text-muted small">{{ video.created_at|date:"M d, Y" }}</span></td>
+            <td>
+              <div class="action-buttons">
+                <a href="{% url 'video_detail' video.pk %}" class="btn btn-xs btn-ghost">View</a>
+                {% if video.status == 'failed' %}
+                <form method="post" action="{% url 'video_retry' video.pk %}" style="display:inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-xs btn-warning">Retry</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">📹</div>
+      <p class="empty-text">No videos yet.</p>
+      <a href="{% url 'video_upload' %}" class="btn btn-primary btn-sm">Upload your first video</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Activity Log -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Activity Log</h2>
+    </div>
+    {% if recent_logs %}
+    <div class="log-list">
+      {% for log in recent_logs %}
+      <div class="log-entry log-{{ log.level }}">
+        <div class="log-dot"></div>
+        <div class="log-body">
+          <p class="log-message">{{ log.message }}</p>
+          {% if log.video %}
+          <p class="log-meta"><a href="{% url 'video_detail' log.video.pk %}">{{ log.video.title|truncatechars:30 }}</a> · {{ log.created_at|date:"M d, H:i" }}</p>
+          {% else %}
+          <p class="log-meta">{{ log.created_at|date:"M d, H:i" }}</p>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state empty-state--sm">
+      <p class="empty-text">No activity yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

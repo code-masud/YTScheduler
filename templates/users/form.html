@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}{{ form_title }} — YTScheduler{% endblock %}
+{% block nav_users %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <a href="{% if is_create %}{% url 'user_list' %}{% else %}{% url 'user_detail' target_user.pk %}{% endif %}" class="breadcrumb">
+      ← {% if is_create %}Users{% else %}{{ target_user.username }}{% endif %}
+    </a>
+    <h1 class="page-title">{{ form_title }}</h1>
+  </div>
+</div>
+
+<div class="form-page-grid">
+  <div class="form-page-main">
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Account Details</h2></div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.username.id_for_label }}">Username <span class="required">*</span></label>
+          {{ form.username }}
+          {% if form.username.errors %}<p class="field-error">{{ form.username.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="form-row">
+          <div class="form-group form-group--half">
+            <label class="form-label" for="{{ form.first_name.id_for_label }}">First Name</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}<p class="field-error">{{ form.first_name.errors.0 }}</p>{% endif %}
+          </div>
+          <div class="form-group form-group--half">
+            <label class="form-label" for="{{ form.last_name.id_for_label }}">Last Name</label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}<p class="field-error">{{ form.last_name.errors.0 }}</p>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.email.id_for_label }}">Email</label>
+          {{ form.email }}
+          {% if form.email.errors %}<p class="field-error">{{ form.email.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      {% if is_create %}
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Password</h2></div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.password1.id_for_label }}">Password <span class="required">*</span></label>
+          {{ form.password1 }}
+          {% if form.password1.errors %}<p class="field-error">{{ form.password1.errors.0 }}</p>{% endif %}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="{{ form.password2.id_for_label }}">Confirm Password <span class="required">*</span></label>
+          {{ form.password2 }}
+          {% if form.password2.errors %}<p class="field-error">{{ form.password2.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Permissions</h2></div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            {{ form.is_staff }}
+            <div>
+              <span class="checkbox-title">Staff status</span>
+              <span class="checkbox-hint">Can access the Django admin site.</span>
+            </div>
+          </label>
+          {% if form.is_staff.errors %}<p class="field-error">{{ form.is_staff.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            {{ form.is_active }}
+            <div>
+              <span class="checkbox-title">Active</span>
+              <span class="checkbox-hint">Uncheck to disable this account without deleting it.</span>
+            </div>
+          </label>
+          {% if form.is_active.errors %}<p class="field-error">{{ form.is_active.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="upload-actions">
+        <a href="{% if is_create %}{% url 'user_list' %}{% else %}{% url 'user_detail' target_user.pk %}{% endif %}"
+          class="btn btn-ghost">Cancel</a>
+        <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+      </div>
+    </form>
+  </div>
+
+  {% if not is_create %}
+  <div class="form-page-aside">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Quick Actions</h2></div>
+      <div class="quick-actions">
+        <a href="{% url 'user_password' target_user.pk %}" class="quick-action-btn">
+          <span class="qa-icon">🔑</span><span>Change Password</span>
+        </a>
+        <a href="{% url 'user_detail' target_user.pk %}" class="quick-action-btn">
+          <span class="qa-icon">👁</span><span>View Profile</span>
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

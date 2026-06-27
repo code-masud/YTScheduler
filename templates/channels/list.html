@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Channels — YTScheduler{% endblock %}
+{% block nav_channels %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">YouTube Channels</h1>
+    <p class="page-subtitle">Manage connected YouTube accounts</p>
+  </div>
+  <a href="{% url 'google_oauth_start' %}" class="btn btn-primary">
+    <span>+</span> Connect Channel
+  </a>
+</div>
+
+{% if channels %}
+<div class="channels-grid">
+  {% for channel in channels %}
+  <div class="channel-card">
+    <div class="channel-card-header">
+      {% if channel.thumbnail_url %}
+      <img src="{{ channel.thumbnail_url }}" alt="{{ channel.title }}" class="channel-card-avatar">
+      {% else %}
+      <div class="channel-card-avatar channel-card-avatar--placeholder">{{ channel.title|first }}</div>
+      {% endif %}
+      <div class="channel-card-info">
+        <h3 class="channel-card-name">{{ channel.title }}</h3>
+        <p class="channel-card-id">{{ channel.channel_id }}</p>
+      </div>
+      <span class="badge badge-published">Connected</span>
+    </div>
+    <div class="channel-card-stats">
+      <div class="channel-stat">
+        <span class="channel-stat-value">{{ channel.videos.count }}</span>
+        <span class="channel-stat-label">Videos uploaded</span>
+      </div>
+      <div class="channel-stat">
+        <span class="channel-stat-value">{{ channel.connected_at|date:"M d, Y" }}</span>
+        <span class="channel-stat-label">Connected</span>
+      </div>
+    </div>
+    <div class="channel-card-actions">
+      <a href="https://youtube.com/channel/{{ channel.channel_id }}" target="_blank" class="btn btn-sm btn-outline">View on YouTube ↗</a>
+      <form method="post" action="{% url 'channel_disconnect' channel.pk %}" onsubmit="return confirm('Disconnect {{ channel.title }}? Videos already uploaded to YouTube will NOT be deleted.')">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-danger">Disconnect</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-full">
+  <div class="empty-full-inner">
+    <div class="empty-icon-lg">◉</div>
+    <h2 class="empty-full-title">No channels connected</h2>
+    <p class="empty-full-text">Connect your YouTube channel(s) via Google OAuth to start scheduling uploads.</p>
+    <a href="{% url 'google_oauth_start' %}" class="btn btn-primary btn-lg">Connect Your First Channel</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="info-box">
+  <h4>How it works</h4>
+  <ol class="info-list">
+    <li>Click <strong>Connect Channel</strong> and sign in with Google.</li>
+    <li>Authorize the required YouTube permissions.</li>
+    <li>Your channel appears here and can be used for video uploads.</li>
+    <li>You can connect <strong>multiple channels</strong> from different Google accounts.</li>
+  </ol>
+</div>
+{% endblock %}

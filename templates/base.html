@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}YTScheduler{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  {% if user.is_authenticated %}
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon">▶</span>
+      <span class="brand-text">YTScheduler</span>
+    </div>
+    <ul class="sidebar-nav">
+      <li>
+        <a href="{% url 'dashboard' %}" class="nav-link {% block nav_dashboard %}{% endblock %}">
+          <span class="nav-icon">⬛</span> Dashboard
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'video_upload' %}" class="nav-link {% block nav_upload %}{% endblock %}">
+          <span class="nav-icon">↑</span> Upload Video
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'video_list' %}" class="nav-link {% block nav_videos %}{% endblock %}">
+          <span class="nav-icon">▤</span> All Videos
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'log_list' %}" class="nav-link {% block nav_logs %}{% endblock %}">
+          <span class="nav-icon">≡</span> Activity Logs
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'channel_list' %}" class="nav-link {% block nav_channels %}{% endblock %}">
+          <span class="nav-icon">◉</span> Channels
+        </a>
+      </li>
+      {% if user.is_superuser %}
+      <li class="nav-section-label">Admin</li>
+      <li>
+        <a href="{% url 'user_list' %}" class="nav-link {% block nav_users %}{% endblock %}">
+          <span class="nav-icon">👤</span> Users
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+    <div class="sidebar-footer">
+      <a href="{% url 'user_profile' %}" class="sidebar-profile-link">
+        <span class="sidebar-avatar">{{ user.username|first|upper }}</span>
+        <div class="sidebar-user-info">
+          <span class="sidebar-user">{{ user.username }}</span>
+          {% if user.is_superuser %}<span class="sidebar-role">Superuser</span>
+          {% elif user.is_staff %}<span class="sidebar-role">Staff</span>{% endif %}
+        </div>
+      </a>
+      <a href="{% url 'logout' %}" class="logout-btn" title="Sign out">Sign Out</a>
+    </div>
+  </nav>
+  {% endif %}
+
+  <main class="main-content {% if not user.is_authenticated %}full-width{% endif %}">
+    {% if messages %}
+    <div class="messages-container">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">
+        <span>{{ message }}</span>
+        <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

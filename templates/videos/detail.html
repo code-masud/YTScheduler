@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}{{ video.title }} — YTScheduler{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <a href="{% url 'dashboard' %}" class="breadcrumb">← Dashboard</a>
+    <h1 class="page-title">{{ video.title }}</h1>
+  </div>
+  <div class="header-actions">
+    {% if video.status == 'failed' %}
+    <form method="post" action="{% url 'video_retry' video.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-warning">↺ Retry Upload</button>
+    </form>
+    {% endif %}
+    {% if video.youtube_url %}
+    <a href="{{ video.youtube_url }}" target="_blank" class="btn btn-primary">↗ View on YouTube</a>
+    {% endif %}
+    <form method="post" action="{% url 'video_delete' video.pk %}" onsubmit="return confirm('Remove this video from the dashboard? It will NOT be deleted from YouTube.')">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+    </form>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <!-- Status Card -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Status</h2>
+        <span class="badge {{ video.status_badge_class }} badge-lg">{{ video.get_status_display }}</span>
+      </div>
+      {% if video.status == 'failed' and video.error_message %}
+      <div class="error-box">
+        <strong>Error:</strong> {{ video.error_message }}
+      </div>
+      {% endif %}
+      <div class="status-details">
+        <div class="status-row">
+          <span class="status-label">Channel</span>
+          <span class="status-value">
+            {% if video.channel.thumbnail_url %}
+            <img src="{{ video.channel.thumbnail_url }}" class="channel-avatar" alt="">
+            {% endif %}
+            {{ video.channel.title }}
+          </span>
+        </div>
+        {% if video.youtube_video_id %}
+        <div class="status-row">
+          <span class="status-label">YouTube ID</span>
+          <span class="status-value"><code>{{ video.youtube_video_id }}</code></span>
+        </div>
+        {% endif %}
+        {% if video.scheduled_publish_at %}
+        <div class="status-row">
+          <span class="status-label">Scheduled for</span>
+          <span class="status-value">{{ video.scheduled_publish_at|date:"F j, Y \\a\\t H:i" }} UTC</span>
+        </div>
+        {% endif %}
+        <div class="status-row">
+          <span class="status-label">Privacy</span>
+          <span class="status-value">{{ video.get_privacy_status_display }}</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">Uploaded at</span>
+          <span class="status-value">{{ video.created_at|date:"F j, Y H:i" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metadata Card -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Metadata</h2>
+      </div>
+      <div class="metadata-section">
+        <h4 class="meta-label">Title</h4>
+        <p class="meta-value">{{ video.title }}</p>
+      </div>
+      {% if video.description %}
+      <div class="metadata-section">
+        <h4 class="meta-label">Description</h4>
+        <p class="meta-value meta-value--pre">{{ video.description }}</p>
+      </div>
+      {% endif %}
+      {% if video.tags %}
+      <div class="metadata-section">
+        <h4 class="meta-label">Tags</h4>
+        <div class="tags-list">
+          {% for tag in video.get_tags_list %}
+          <span class="tag">{{ tag }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Logs sidebar -->
+  <div class="detail-sidebar">
+    {% if video.thumbnail_file %}
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Thumbnail</h2></div>
+      <img src="{{ video.thumbnail_file.url }}" alt="Thumbnail" class="detail-thumbnail">
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Activity Log</h2></div>
+      {% if logs %}
+      <div class="log-list">
+        {% for log in logs %}
+        <div class="log-entry log-{{ log.level }}">
+          <div class="log-dot"></div>
+          <div class="log-body">
+            <p class="log-message">{{ log.message }}</p>
+            <p class="log-meta">{{ log.created_at|date:"M d, H:i:s" }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="empty-text">No logs yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}Activity Logs — YTScheduler{% endblock %}
+{% block nav_logs %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Activity Logs</h1>
+    <p class="page-subtitle">{{ total }} log entr{{ total|pluralize:"y,ies" }} total</p>
+  </div>
+</div>
+
+<!-- Filters -->
+<form method="get" class="filter-bar" id="filter-form">
+  <div class="filter-search">
+    <span class="filter-search-icon">⌕</span>
+    <input
+      type="text" name="q" value="{{ search }}"
+      class="filter-input" placeholder="Search log messages…"
+      autocomplete="off"
+    >
+    {% if search %}<button type="button" class="filter-clear-btn" onclick="clearField('q')">×</button>{% endif %}
+  </div>
+
+  <select name="level" class="filter-select" onchange="this.form.submit()">
+    <option value="">All levels</option>
+    {% for val, label in level_choices %}
+    <option value="{{ val }}" {% if level_filter == val %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+
+  <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+
+  {% if search or level_filter %}
+  <a href="{% url 'log_list' %}" class="btn btn-ghost btn-sm">✕ Clear</a>
+  {% endif %}
+</form>
+
+<!-- Log entries -->
+<div class="card" style="margin-bottom:0">
+  {% if page_obj.object_list %}
+  <div class="log-table-wrapper">
+    <table class="data-table log-table">
+      <thead>
+        <tr>
+          <th style="width:80px">Level</th>
+          <th>Message</th>
+          <th style="width:200px">Video</th>
+          <th style="width:160px">Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in page_obj %}
+        <tr class="log-row-{{ log.level }}">
+          <td>
+            <span class="log-level-badge log-level-{{ log.level }}">
+              <span class="log-dot-inline"></span>{{ log.get_level_display }}
+            </span>
+          </td>
+          <td class="log-message-cell">{{ log.message }}</td>
+          <td>
+            {% if log.video %}
+            <a href="{% url 'video_detail' log.video.pk %}" class="log-video-link">
+              {{ log.video.title|truncatechars:30 }}
+            </a>
+            {% if log.video.channel %}
+            <span class="log-channel-name">{{ log.video.channel.title|truncatechars:20 }}</span>
+            {% endif %}
+            {% else %}
+            <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="log-timestamp">{{ log.created_at|date:"M d, Y" }}</span>
+            <span class="log-timestamp-time">{{ log.created_at|date:"H:i:s" }}</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% include 'partials/pagination.html' with page_obj=page_obj %}
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📋</div>
+    <p class="empty-text">
+      {% if search or level_filter %}No logs match your filters.
+      {% else %}No activity logged yet.{% endif %}
+    </p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function clearField(name) {
+  const form = document.getElementById('filter-form');
+  const el = form.querySelector('[name="' + name + '"]');
+  if (el) { el.value = ''; form.submit(); }
+}
+</script>
+{% endblock %}

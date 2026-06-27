@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}Users — YTScheduler{% endblock %}
+{% block nav_users %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Users</h1>
+    <p class="page-subtitle">{{ total }} user{{ total|pluralize }} total</p>
+  </div>
+  <a href="{% url 'user_create' %}" class="btn btn-primary"><span>+</span> Add User</a>
+</div>
+
+<form method="get" class="filter-bar" id="filter-form">
+  <div class="filter-search">
+    <span class="filter-search-icon">⌕</span>
+    <input type="text" name="q" value="{{ search }}" class="filter-input"
+      placeholder="Search username, name, email…" autocomplete="off">
+    {% if search %}<button type="button" class="filter-clear-btn" onclick="clearField('q')">×</button>{% endif %}
+  </div>
+
+  <select name="role" class="filter-select" onchange="this.form.submit()">
+    <option value="">All roles</option>
+    <option value="superuser" {% if role_filter == 'superuser' %}selected{% endif %}>Superuser</option>
+    <option value="staff"     {% if role_filter == 'staff'     %}selected{% endif %}>Staff</option>
+    <option value="regular"   {% if role_filter == 'regular'   %}selected{% endif %}>Regular</option>
+  </select>
+
+  <select name="status" class="filter-select" onchange="this.form.submit()">
+    <option value="">All statuses</option>
+    <option value="active"   {% if status_filter == 'active'   %}selected{% endif %}>Active</option>
+    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+  </select>
+
+  <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+  {% if search or role_filter or status_filter %}
+  <a href="{% url 'user_list' %}" class="btn btn-ghost btn-sm">✕ Clear</a>
+  {% endif %}
+</form>
+
+<div class="card" style="margin-bottom:0">
+  {% if page_obj.object_list %}
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Last Login</th>
+          <th>Joined</th>
+          <th style="width:110px">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in page_obj %}
+        <tr>
+          <td>
+            <div class="user-cell">
+              <span class="user-avatar-sm">{{ u.username|first|upper }}</span>
+              <div>
+                <a href="{% url 'user_detail' u.pk %}" class="user-name-link">{{ u.username }}</a>
+                {% if u.get_full_name %}
+                <span class="user-fullname">{{ u.get_full_name }}</span>
+                {% endif %}
+                {% if u == request.user %}<span class="you-badge">you</span>{% endif %}
+              </div>
+            </div>
+          </td>
+          <td><span class="text-muted small">{{ u.email|default:"—" }}</span></td>
+          <td>
+            {% if u.is_superuser %}
+              <span class="role-badge role-super">Superuser</span>
+            {% elif u.is_staff %}
+              <span class="role-badge role-staff">Staff</span>
+            {% else %}
+              <span class="role-badge role-regular">Regular</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if u.is_active %}
+              <span class="badge badge-published">Active</span>
+            {% else %}
+              <span class="badge badge-failed">Inactive</span>
+            {% endif %}
+          </td>
+          <td><span class="text-muted small">{{ u.last_login|date:"M d, Y"|default:"Never" }}</span></td>
+          <td><span class="text-muted small">{{ u.date_joined|date:"M d, Y" }}</span></td>
+          <td>
+            <div class="action-buttons">
+              <a href="{% url 'user_edit' u.pk %}" class="btn btn-xs btn-ghost">Edit</a>
+              {% if u != request.user %}
+              <form method="post" action="{% url 'user_delete' u.pk %}" style="display:inline"
+                onsubmit="return confirm('Delete user &quot;{{ u.username|escapejs }}&quot;? This cannot be undone.')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-xs btn-danger">✕</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include 'partials/pagination.html' with page_obj=page_obj %}
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">👤</div>
+    <p class="empty-text">
+      {% if search or role_filter or status_filter %}No users match your filters.
+      {% else %}No users found.{% endif %}
+    </p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function clearField(name) {
+  const form = document.getElementById('filter-form');
+  const el = form.querySelector('[name="' + name + '"]');
+  if (el) { el.value = ''; form.submit(); }
+}
+</script>
+{% endblock %}

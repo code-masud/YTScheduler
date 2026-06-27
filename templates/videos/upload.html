@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+{% block title %}Upload Video — YTScheduler{% endblock %}
+{% block nav_upload %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Upload Video</h1>
+    <p class="page-subtitle">Schedule a video for any connected channel</p>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" id="upload-form">
+  {% csrf_token %}
+  <div class="upload-grid">
+
+    <!-- Left column: files -->
+    <div class="upload-col">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Video File</h2>
+        </div>
+        <div class="drop-zone" id="video-drop-zone">
+          <div class="drop-zone-inner" id="video-drop-inner">
+            <div class="drop-icon">🎬</div>
+            <p class="drop-text">Drag & drop video file here</p>
+            <p class="drop-sub">or</p>
+            <label for="{{ form.video_file.id_for_label }}" class="btn btn-outline btn-sm">Browse File</label>
+            {{ form.video_file }}
+          </div>
+          <div class="file-selected" id="video-selected" style="display:none">
+            <span class="file-icon">🎬</span>
+            <div class="file-info">
+              <span id="video-filename" class="file-name"></span>
+              <span id="video-filesize" class="file-size"></span>
+            </div>
+            <button type="button" class="file-remove" id="video-remove">×</button>
+          </div>
+        </div>
+        {% if form.video_file.errors %}
+        <p class="field-error">{{ form.video_file.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Thumbnail <span class="optional-tag">optional</span></h2>
+        </div>
+        <div class="drop-zone drop-zone--thumb" id="thumb-drop-zone">
+          <div class="drop-zone-inner" id="thumb-drop-inner">
+            <div class="thumb-preview-wrapper" id="thumb-preview-wrapper" style="display:none">
+              <img id="thumb-preview" src="" alt="Thumbnail preview" class="thumb-preview">
+            </div>
+            <div id="thumb-placeholder">
+              <div class="drop-icon">🖼</div>
+              <p class="drop-text">Thumbnail image</p>
+              <p class="drop-sub">JPG or PNG, max 2MB</p>
+              <label for="{{ form.thumbnail_file.id_for_label }}" class="btn btn-outline btn-sm">Choose Image</label>
+            </div>
+            {{ form.thumbnail_file }}
+          </div>
+        </div>
+        {% if form.thumbnail_file.errors %}
+        <p class="field-error">{{ form.thumbnail_file.errors.0 }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right column: metadata + scheduling -->
+    <div class="upload-col">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Video Details</h2>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.channel.id_for_label }}">Channel <span class="required">*</span></label>
+          {{ form.channel }}
+          {% if form.channel.errors %}<p class="field-error">{{ form.channel.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.title.id_for_label }}">Title <span class="required">*</span></label>
+          {{ form.title }}
+          <div class="char-counter"><span id="title-count">0</span>/100</div>
+          {% if form.title.errors %}<p class="field-error">{{ form.title.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+          {{ form.description }}
+          {% if form.description.errors %}<p class="field-error">{{ form.description.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.tags.id_for_label }}">Tags</label>
+          {{ form.tags }}
+          <p class="field-hint">{{ form.tags.help_text }}</p>
+          {% if form.tags.errors %}<p class="field-error">{{ form.tags.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.category_id.id_for_label }}">Category</label>
+          {{ form.category_id }}
+          {% if form.category_id.errors %}<p class="field-error">{{ form.category_id.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="card card--accent">
+        <div class="card-header">
+          <h2 class="card-title">⏰ Scheduling</h2>
+        </div>
+
+        <div class="schedule-toggle">
+          <label class="toggle-label">
+            <input type="checkbox" id="schedule-toggle" class="toggle-checkbox">
+            <span class="toggle-slider"></span>
+            <span class="toggle-text">Schedule for later</span>
+          </label>
+        </div>
+
+        <div id="schedule-fields" style="display:none">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.scheduled_publish_at.id_for_label }}">Publish Date & Time (UTC)</label>
+            {{ form.scheduled_publish_at }}
+            <div id="local-time-preview" style="display:none" class="local-time-preview">
+              <span class="local-time-icon">🌍</span>
+              <div>
+                <span class="local-time-label">YouTube will publish at</span>
+                <span id="local-time-value" class="local-time-value"></span>
+                <span id="local-tz-name" class="local-time-tz"></span>
+              </div>
+            </div>
+            <p class="field-hint">Video will be uploaded now as <strong>private</strong>, then auto-published by YouTube at this time.</p>
+            {% if form.scheduled_publish_at.errors %}<p class="field-error">{{ form.scheduled_publish_at.errors.0 }}</p>{% endif %}
+          </div>
+        </div>
+
+        <div id="privacy-field">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.privacy_status.id_for_label }}">Privacy Status</label>
+            {{ form.privacy_status }}
+            <p class="field-hint">{{ form.privacy_status.help_text }}</p>
+          </div>
+        </div>
+
+        <div class="schedule-info-box">
+          <h4>How scheduling works</h4>
+          <ul>
+            <li>Your video is <strong>uploaded immediately</strong> to YouTube as private.</li>
+            <li>YouTube automatically makes it public at the scheduled time.</li>
+            <li>No server needs to stay running — YouTube handles it natively.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="upload-actions">
+        <a href="{% url 'dashboard' %}" class="btn btn-ghost">Cancel</a>
+        <button type="submit" class="btn btn-primary btn-lg" id="submit-btn">
+          <span id="submit-text">↑ Upload & Schedule</span>
+          <span id="submit-loading" style="display:none">Uploading…</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Schedule toggle
+const scheduleToggle = document.getElementById('schedule-toggle');
+const scheduleFields = document.getElementById('schedule-fields');
+const privacyField = document.getElementById('privacy-field');
+
+scheduleToggle.addEventListener('change', () => {
+  if (scheduleToggle.checked) {
+    scheduleFields.style.display = 'block';
+    privacyField.style.display = 'none';
+  } else {
+    scheduleFields.style.display = 'none';
+    privacyField.style.display = 'block';
+  }
+});
+
+// Restore schedule state if errors
+{% if form.scheduled_publish_at.value %}
+scheduleToggle.checked = true;
+scheduleFields.style.display = 'block';
+privacyField.style.display = 'none';
+{% endif %}
+
+// Video file picker
+const videoInput = document.getElementById('{{ form.video_file.id_for_label }}');
+const videoDropInner = document.getElementById('video-drop-inner');
+const videoSelected = document.getElementById('video-selected');
+
+videoInput.addEventListener('change', () => {
+  const file = videoInput.files[0];
+  if (file) {
+    document.getElementById('video-filename').textContent = file.name;
+    document.getElementById('video-filesize').textContent = formatBytes(file.size);
+    videoDropInner.style.display = 'none';
+    videoSelected.style.display = 'flex';
+  }
+});
+
+document.getElementById('video-remove').addEventListener('click', () => {
+  videoInput.value = '';
+  videoDropInner.style.display = 'flex';
+  videoSelected.style.display = 'none';
+});
+
+// Thumbnail preview
+const thumbInput = document.getElementById('{{ form.thumbnail_file.id_for_label }}');
+thumbInput.addEventListener('change', () => {
+  const file = thumbInput.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      document.getElementById('thumb-preview').src = e.target.result;
+      document.getElementById('thumb-preview-wrapper').style.display = 'block';
+      document.getElementById('thumb-placeholder').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+// Title counter
+const titleInput = document.getElementById('{{ form.title.id_for_label }}');
+const titleCount = document.getElementById('title-count');
+titleInput.addEventListener('input', () => {
+  titleCount.textContent = titleInput.value.length;
+});
+
+// UTC → local time preview
+const scheduleInput = document.getElementById('{{ form.scheduled_publish_at.id_for_label }}');
+const localPreview  = document.getElementById('local-time-preview');
+const localValue    = document.getElementById('local-time-value');
+const localTzName   = document.getElementById('local-tz-name');
+
+function updateLocalPreview() {
+  const raw = scheduleInput.value;   // "2025-06-15T14:30" (treated as UTC by us)
+  if (!raw) { localPreview.style.display = 'none'; return; }
+
+  // Parse as UTC: append 'Z' so Date() treats it as UTC
+  const utcDate = new Date(raw + ':00Z');
+  if (isNaN(utcDate)) { localPreview.style.display = 'none'; return; }
+
+  // Format in user's local timezone
+  const localStr = utcDate.toLocaleString(undefined, {
+    weekday: 'short',
+    year:    'numeric',
+    month:   'short',
+    day:     'numeric',
+    hour:    '2-digit',
+    minute:  '2-digit',
+    timeZoneName: 'short',
+  });
+
+  // Extract just the tz abbreviation for the badge
+  const tzAbbr = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  localValue.textContent = localStr;
+  localTzName.textContent = tzAbbr;
+  localPreview.style.display = 'flex';
+}
+
+scheduleInput.addEventListener('input', updateLocalPreview);
+scheduleInput.addEventListener('change', updateLocalPreview);
+
+// Run on load in case the field is pre-filled (e.g. form error re-render)
+updateLocalPreview();
+
+// Upload form submit — disable button to prevent double submit
+const form = document.getElementById('upload-form');
+form.addEventListener('submit', (e) => {
+  document.getElementById('submit-text').style.display = 'none';
+  document.getElementById('submit-loading').style.display = 'inline';
+  document.getElementById('submit-btn').disabled = true;
+});
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
+  return (bytes / 1073741824).toFixed(2) + ' GB';
+}
+</script>
+{% endblock %}

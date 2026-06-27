@@ -1,0 +1,81 @@
+{% if page_obj.has_other_pages %}
+{% with total=page_obj.paginator.count num_pages=page_obj.paginator.num_pages cur=page_obj.number %}
+<div class="pagination-bar">
+
+  <!-- Left: count info -->
+  <div class="pagination-info">
+    <span class="pagination-info-count">
+      {{ total }} result{{ total|pluralize }}
+    </span>
+    <span class="pagination-info-range">
+      Showing {{ page_obj.start_index }}–{{ page_obj.end_index }}
+      &nbsp;·&nbsp; Page {{ cur }} of {{ num_pages }}
+    </span>
+  </div>
+
+  <!-- Right: controls -->
+  <div class="pagination-controls">
+
+    <!-- Prev -->
+    {% if page_obj.has_previous %}
+    <a href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}"
+       class="page-btn-arrow">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="10 4 6 8 10 12"/>
+      </svg>
+      Prev
+    </a>
+    {% else %}
+    <span class="page-btn-arrow page-btn-arrow--disabled">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="10 4 6 8 10 12"/>
+      </svg>
+      Prev
+    </span>
+    {% endif %}
+
+    <div class="page-sep"></div>
+
+    <!-- Page numbers -->
+    {% for num in page_obj.paginator.page_range %}
+      {% if cur == num %}
+        <span class="page-btn page-btn--active">{{ num }}</span>
+
+      {% elif num == 1 or num == num_pages %}
+        <a href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ num }}"
+           class="page-btn">{{ num }}</a>
+
+      {% elif num >= cur|add:"-2" and num <= cur|add:"2" %}
+        <a href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ num }}"
+           class="page-btn">{{ num }}</a>
+
+      {% elif num == cur|add:"-3" or num == cur|add:"3" %}
+        <span class="page-btn page-btn--ellipsis">···</span>
+
+      {% endif %}
+    {% endfor %}
+
+    <div class="page-sep"></div>
+
+    <!-- Next -->
+    {% if page_obj.has_next %}
+    <a href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.next_page_number }}"
+       class="page-btn-arrow">
+      Next
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 4 10 8 6 12"/>
+      </svg>
+    </a>
+    {% else %}
+    <span class="page-btn-arrow page-btn-arrow--disabled">
+      Next
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 4 10 8 6 12"/>
+      </svg>
+    </span>
+    {% endif %}
+
+  </div>
+</div>
+{% endwith %}
+{% endif %}

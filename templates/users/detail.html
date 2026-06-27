@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}{{ target_user.username }} — YTScheduler{% endblock %}
+{% block nav_users %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <a href="{% url 'user_list' %}" class="breadcrumb">← Users</a>
+    <h1 class="page-title">{{ target_user.username }}</h1>
+    {% if target_user.get_full_name %}
+    <p class="page-subtitle">{{ target_user.get_full_name }}</p>
+    {% endif %}
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'user_password' target_user.pk %}" class="btn btn-outline btn-sm">Change Password</a>
+    <a href="{% url 'user_edit' target_user.pk %}" class="btn btn-primary">Edit User</a>
+    {% if target_user != request.user %}
+    <form method="post" action="{% url 'user_delete' target_user.pk %}"
+      onsubmit="return confirm('Delete user &quot;{{ target_user.username|escapejs }}&quot;?')">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Account Info</h2>
+        <div class="user-card-avatar">{{ target_user.username|first|upper }}</div>
+      </div>
+      <div class="status-details">
+        <div class="status-row">
+          <span class="status-label">Username</span>
+          <span class="status-value"><code>{{ target_user.username }}</code>
+            {% if target_user == request.user %}<span class="you-badge">you</span>{% endif %}
+          </span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">Full Name</span>
+          <span class="status-value">{{ target_user.get_full_name|default:"—" }}</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">Email</span>
+          <span class="status-value">{{ target_user.email|default:"—" }}</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">Role</span>
+          <span class="status-value">
+            {% if target_user.is_superuser %}
+              <span class="role-badge role-super">Superuser</span>
+            {% elif target_user.is_staff %}
+              <span class="role-badge role-staff">Staff</span>
+            {% else %}
+              <span class="role-badge role-regular">Regular</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">Status</span>
+          <span class="status-value">
+            {% if target_user.is_active %}
+              <span class="badge badge-published">Active</span>
+            {% else %}
+              <span class="badge badge-failed">Inactive</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">Last Login</span>
+          <span class="status-value">{{ target_user.last_login|date:"F j, Y H:i"|default:"Never" }}</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">Date Joined</span>
+          <span class="status-value">{{ target_user.date_joined|date:"F j, Y H:i" }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-sidebar">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Quick Actions</h2></div>
+      <div class="quick-actions">
+        <a href="{% url 'user_edit' target_user.pk %}" class="quick-action-btn">
+          <span class="qa-icon">✏️</span>
+          <span>Edit Profile</span>
+        </a>
+        <a href="{% url 'user_password' target_user.pk %}" class="quick-action-btn">
+          <span class="qa-icon">🔑</span>
+          <span>Change Password</span>
+        </a>
+        {% if target_user != request.user %}
+        <form method="post" action="{% url 'user_delete' target_user.pk %}"
+          onsubmit="return confirm('Delete this user?')">
+          {% csrf_token %}
+          <button type="submit" class="quick-action-btn quick-action-btn--danger">
+            <span class="qa-icon">🗑</span>
+            <span>Delete User</span>
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

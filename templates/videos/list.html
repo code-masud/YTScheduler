@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}All Videos — YTScheduler{% endblock %}
+{% block nav_videos %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">All Videos</h1>
+    <p class="page-subtitle">{{ total }} video{{ total|pluralize }} total</p>
+  </div>
+  <a href="{% url 'video_upload' %}" class="btn btn-primary"><span>↑</span> Upload New</a>
+</div>
+
+<!-- Filters -->
+<form method="get" class="filter-bar" id="filter-form">
+  <div class="filter-search">
+    <span class="filter-search-icon">⌕</span>
+    <input
+      type="text" name="q" value="{{ search }}"
+      class="filter-input" placeholder="Search by title…"
+      autocomplete="off"
+    >
+    {% if search %}<button type="button" class="filter-clear-btn" onclick="clearField('q')">×</button>{% endif %}
+  </div>
+
+  <select name="status" class="filter-select" onchange="this.form.submit()">
+    <option value="">All statuses</option>
+    {% for val, label in status_choices %}
+    <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+
+  <select name="channel" class="filter-select" onchange="this.form.submit()">
+    <option value="">All channels</option>
+    {% for ch in channels %}
+    <option value="{{ ch.pk }}" {% if channel_filter == ch.pk|stringformat:"s" %}selected{% endif %}>{{ ch.title }}</option>
+    {% endfor %}
+  </select>
+
+  <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+
+  {% if search or status_filter or channel_filter %}
+  <a href="{% url 'video_list' %}" class="btn btn-ghost btn-sm">✕ Clear</a>
+  {% endif %}
+</form>
+
+<!-- Table -->
+<div class="card" style="margin-bottom:0">
+  {% if page_obj.object_list %}
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:36%">Title</th>
+          <th>Channel</th>
+          <th>Category</th>
+          <th>Status</th>
+          <th>Scheduled For</th>
+          <th>Added</th>
+          <th style="width:110px">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for video in page_obj %}
+        <tr>
+          <td>
+            <div class="video-title-cell">
+              <a href="{% url 'video_detail' video.pk %}" class="video-title-link">{{ video.title|truncatechars:55 }}</a>
+              {% if video.youtube_url %}
+              <a href="{{ video.youtube_url }}" target="_blank" class="yt-link">↗ YouTube</a>
+              {% endif %}
+            </div>
+          </td>
+          <td>
+            <div class="channel-cell">
+              {% if video.channel.thumbnail_url %}
+              <img src="{{ video.channel.thumbnail_url }}" class="channel-avatar" alt="">
+              {% endif %}
+              <span>{{ video.channel.title|truncatechars:22 }}</span>
+            </div>
+          </td>
+          <td><span class="text-muted small">{{ video.get_category_id_display }}</span></td>
+          <td><span class="badge {{ video.status_badge_class }}">{{ video.get_status_display }}</span></td>
+          <td>
+            {% if video.scheduled_publish_at %}
+            <span class="schedule-time">
+              {{ video.scheduled_publish_at|date:"M d, Y" }}<br>
+              <small>{{ video.scheduled_publish_at|date:"H:i" }} UTC</small>
+            </span>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td><span class="text-muted small">{{ video.created_at|date:"M d, Y" }}</span></td>
+          <td>
+            <div class="action-buttons">
+              <a href="{% url 'video_detail' video.pk %}" class="btn btn-xs btn-ghost">View</a>
+              {% if video.status == 'failed' %}
+              <form method="post" action="{% url 'video_retry' video.pk %}" style="display:inline">
+                {% csrf_token %}<button type="submit" class="btn btn-xs btn-warning">Retry</button>
+              </form>
+              {% endif %}
+              <form method="post" action="{% url 'video_delete' video.pk %}" style="display:inline"
+                onsubmit="return confirm('Remove &quot;{{ video.title|escapejs }}&quot; and delete local files?')">
+                {% csrf_token %}<button type="submit" class="btn btn-xs btn-danger">✕</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% include 'partials/pagination.html' with page_obj=page_obj %}
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📹</div>
+    <p class="empty-text">
+      {% if search or status_filter or channel_filter %}
+        No videos match your filters.
+      {% else %}
+        No videos uploaded yet.
+      {% endif %}
+    </p>
+    {% if not search and not status_filter and not channel_filter %}
+    <a href="{% url 'video_upload' %}" class="btn btn-primary btn-sm">Upload your first video</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function clearField(name) {
+  const form = document.getElementById('filter-form');
+  const el = form.querySelector('[name="' + name + '"]');
+  if (el) { el.value = ''; form.submit(); }
+}
+</script>
+{% endblock %}
